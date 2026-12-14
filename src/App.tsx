@@ -51,8 +51,6 @@ export default function App() {
   const [aiMode, setAiMode] = useState<'fast' | 'deep'>('fast');
   const webcamRef = useRef<Webcam>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [steeringRotation, setSteeringRotation] = useState(0);
-  const lastMouseX = useRef(0);
 
   // PDF report downloader
   const downloadPDFReport = useCallback(() => {
@@ -448,34 +446,6 @@ export default function App() {
     }
   }, [processImage]);
 
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [isHovering, setIsHovering] = useState(false);
-  const [isInput, setIsInput] = useState(false);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY });
-      const deltaX = e.clientX - lastMouseX.current;
-      const targetRotation = Math.max(-45, Math.min(45, deltaX * 1.6));
-      setSteeringRotation(targetRotation);
-      lastMouseX.current = e.clientX;
-    };
-    const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const isClickable = target.tagName === 'BUTTON' || target.tagName === 'A' || target.closest('button');
-      const isInputField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-      
-      setIsHovering(!!isClickable);
-      setIsInput(isInputField);
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseover', handleMouseOver);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseover', handleMouseOver);
-    };
-  }, []);
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-dark-800 to-dark-900 flex items-center justify-center">
@@ -488,91 +458,9 @@ export default function App() {
     );
   }
 
-  // Render helper for the cursor (needed for both login and main page)
-  const renderCursor = () => (
-    <>
-      <motion.div 
-        className="fixed top-0 left-0 pointer-events-none z-[9999] hidden md:block"
-        style={{ width: 44, height: 44 }}
-        animate={{ 
-          x: mousePos.x - 22, 
-          y: mousePos.y - 22,
-          rotate: steeringRotation,
-          scale: isInput ? 0.6 : (isHovering ? 1.4 : 1)
-        }}
-        transition={{ 
-          rotate: { type: 'spring', damping: 15, stiffness: 120 },
-          x: { type: 'spring', damping: 28, stiffness: 350, mass: 0.15 },
-          y: { type: 'spring', damping: 28, stiffness: 350, mass: 0.15 }
-        }}
-      >
-        <svg width="44" height="44" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          {/* Outer Racing Ring with Red Accent */}
-          <circle cx="50" cy="50" r="44" stroke="#FF4500" strokeWidth="8" fill="rgba(10,10,10,0.8)" style={{ filter: 'drop-shadow(0 0 12px rgba(255, 69, 0, 0.8))' }} />
-          <circle cx="50" cy="50" r="44" stroke="#FFC107" strokeWidth="3" fill="none" opacity="0.6" />
-          <circle cx="50" cy="50" r="41" stroke="#FFD700" strokeWidth="1" />
-          
-          {/* Inner Carbon Fiber Ring */}
-          <circle cx="50" cy="50" r="38" fill="url(#carbonPattern)" opacity="0.7" />
-          
-          {/* Aggressive Racing Spokes - 4 Point Design */}
-          <path d="M 50 8 L 50 32" stroke="#FF4500" strokeWidth="6" strokeLinecap="round" />
-          <path d="M 50 68 L 50 92" stroke="#FF4500" strokeWidth="6" strokeLinecap="round" />
-          <path d="M 8 50 L 32 50" stroke="#FF4500" strokeWidth="6" strokeLinecap="round" />
-          <path d="M 68 50 L 92 50" stroke="#FF4500" strokeWidth="6" strokeLinecap="round" />
-          
-          {/* Gold Accent Spokes */}
-          <path d="M 38 20 L 55 37" stroke="#FFD700" strokeWidth="4" strokeLinecap="round" />
-          <path d="M 62 38 L 80 20" stroke="#FFD700" strokeWidth="4" strokeLinecap="round" />
-          <path d="M 80 80 L 62 62" stroke="#FFD700" strokeWidth="4" strokeLinecap="round" />
-          <path d="M 37 63 L 20 80" stroke="#FFD700" strokeWidth="4" strokeLinecap="round" />
-          
-          {/* Grip Texture Markers */}
-          <circle cx="35" cy="50" r="3" fill="#FFD700" />
-          <circle cx="65" cy="50" r="3" fill="#FFD700" />
-          <circle cx="50" cy="35" r="3" fill="#FFD700" />
-          <circle cx="50" cy="65" r="3" fill="#FFD700" />
-          
-          {/* Racing Grip Sections */}
-          <path d="M 20 40 Q 15 50 20 60" stroke="#FF4500" strokeWidth="3" fill="none" />
-          <path d="M 80 40 Q 85 50 80 60" stroke="#FF4500" strokeWidth="3" fill="none" />
-          
-          {/* Center Hub - Aggressive Design */}
-          <circle cx="50" cy="50" r="18" fill="#0A0A0A" stroke="#FF4500" strokeWidth="4" />
-          <circle cx="50" cy="50" r="14" fill="#1A1A1A" stroke="#FFC107" strokeWidth="2" />
-          <circle cx="50" cy="50" r="8" fill="#FF4500" />
-          <circle cx="50" cy="50" r="4" fill="#FFD700" />
-          
-          {/* Racing Performance Badge */}
-          <rect x="46" y="2" width="8" height="10" fill="#FF4500" rx="2" style={{ filter: 'drop-shadow(0 0 6px rgba(255, 69, 0, 0.8))' }} />
-          <rect x="47" y="3" width="6" height="8" fill="#FFD700" />
-          
-          {/* Define Carbon Fiber Pattern */}
-          <defs>
-            <pattern id="carbonPattern" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
-              <rect x="0" y="0" width="10" height="10" fill="#0A0A0A" />
-              <line x1="0" y1="0" x2="10" y2="10" stroke="#1A1A1A" strokeWidth="0.5" opacity="0.5" />
-              <line x1="10" y1="0" x2="0" y2="10" stroke="#1A1A1A" strokeWidth="0.5" opacity="0.5" />
-            </pattern>
-          </defs>
-        </svg>
-      </motion.div>
-      <motion.div 
-        className="fixed top-0 left-0 w-2 h-2 bg-gold-400 rounded-full pointer-events-none z-[9999] hidden md:block"
-        animate={{ 
-          x: mousePos.x - 4, 
-          y: mousePos.y - 4,
-          scale: (isHovering || isInput) ? 0 : 1
-        }}
-        transition={{ type: 'spring', damping: 20, stiffness: 300, mass: 0.1 }}
-      />
-    </>
-  );
-
   if (!user) {
     return (
       <div className="min-h-screen bg-dark-900 flex items-center justify-center p-6 relative overflow-hidden selection:bg-gold-500/30 selection:text-gold-100">
-        {renderCursor()}
         {/* Animated Background */}
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(212,175,55,0.15),transparent_50%)]" />
@@ -672,7 +560,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-dark-900 via-dark-800 to-dark-900 text-white selection:bg-gold-500/30 selection:text-gold-100">
-      {renderCursor()}
       {/* Header */}
       <header className="backdrop-blur-xl bg-dark-900/90 border-b border-gold-500/20 shadow-sm sticky top-0 z-50 supports-[backdrop-filter:blur(20px)]:bg-dark-900/80">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
